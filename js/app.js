@@ -39,17 +39,16 @@ function missions() {
   const out = [];
   // 얼굴 조각 5개: 서로 다른 사람·다른 사진 위주
   const used = new Set(), order = shuffle(others, r); let i = 0, guard = 0;
-  while (out.filter(q => q.kind === 'face').length < 6 && guard++ < 80) {
+  while (out.filter(q => q.kind === 'face').length < 8 && guard++ < 80) {
     const p = order[i++ % order.length];
     const f = shuffle(p.faces, r).find(x => !used.has(x.photo)); if (!f) continue; used.add(f.photo);
     const label = { eye: '눈', nose: '코', mouth: '입' }[f.part];
     out.push({ id: 'f' + f.file, kind: 'face', title: `이 ${label}은 누구의 ${label}일까?`, img: f.file, hint: f.hint, reveal: p.photos.find(x => x.img === f.photo).thumb, ...opts4(p.name, names), who: p.name });
   }
-  shuffle(qz.chat, r).slice(0, 5).forEach((c, k) => out.push({ id: 'c' + c.text.slice(0, 8) + k, kind: 'chat', title: '누가 한 말일까?', text: `“${c.text}”`, note: c.date + ' 단톡방', ...opts4(c.who, qz.speakers) }));
-  shuffle(qz.blank, r).slice(0, 3).forEach((b, k) => out.push({ id: 'b' + k + b.a, kind: 'blank', title: '빈칸을 채워요', text: `“${b.q}”`, note: '누군가 단톡방에서 한 말', ...opts4(b.a, [b.a, ...b.wrong]) }));
-  shuffle(qz.habit, r).slice(0, 2).forEach((h, k) => out.push({ id: 'h' + k + h.q.slice(0, 6), kind: 'habit', title: '말버릇 퀴즈', text: h.q, ...opts4(h.a, qz.speakers.includes(h.a) ? [h.a, ...h.wrong] : [h.a, ...h.wrong]) }));
-  shuffle(qz.stats, r).slice(0, 2).forEach((s, k) => out.push({ id: 's' + k + s.q.slice(0, 6), kind: 'stat', title: '단톡방 상식', text: s.q, ...opts4(s.a, [s.a, ...s.wrong]) }));
-  shuffle(qz.riddles, r).slice(0, 3).forEach((s, k) => out.push({ id: 'r' + k + s.q.slice(0, 6), kind: 'riddle', title: '수수께끼', text: s.q, ...opts4(s.a, [s.a, ...s.wrong]) }));
+  shuffle(qz.chat, r).slice(0, 7).forEach((c, k) => out.push({ id: 'c' + c.text.slice(0, 8) + k, kind: 'chat', title: '누가 한 말일까?', text: `“${c.text}”`, note: c.date + ' 단톡방', ...opts4(c.who, qz.speakers) }));
+  shuffle(qz.blank, r).slice(0, 4).forEach((b, k) => out.push({ id: 'b' + k + b.a, kind: 'blank', title: '빈칸을 채워요', text: `“${b.q}”`, note: '누군가 단톡방에서 한 말', ...opts4(b.a, [b.a, ...b.wrong]) }));
+  shuffle(qz.habit, r).slice(0, 5).forEach((h, k) => out.push({ id: 'h' + k + h.q.slice(0, 6), kind: 'habit', title: '말버릇 퀴즈', text: h.q, ...opts4(h.a, qz.speakers.includes(h.a) ? [h.a, ...h.wrong] : [h.a, ...h.wrong]) }));
+  shuffle(qz.stats, r).slice(0, 3).forEach((s, k) => out.push({ id: 's' + k + s.q.slice(0, 6), kind: 'stat', title: '단톡방 상식', text: s.q, ...opts4(s.a, [s.a, ...s.wrong]) }));
   return out;
 }
 const HINTS = [
@@ -70,7 +69,7 @@ function popup([title, msg]) {
     d.querySelector('.no').onclick = () => done(false); d.querySelector('.yes').onclick = () => done(true);
   });
 }
-const KIND = { face: ['👀', '얼굴 조각'], chat: ['💬', '카톡 추억'], stat: ['📊', '단톡방 상식'], riddle: ['🧩', '수수께끼'], blank: ['✏️', '빈칸 채우기'], habit: ['🗣️', '말버릇'] };
+const KIND = { face: ['👀', '얼굴 조각'], chat: ['💬', '카톡 추억'], stat: ['📊', '단톡방 상식'], blank: ['✏️', '빈칸 채우기'], habit: ['🗣️', '말버릇'] };
 const pk = () => 'cp_prog_' + S.me.id;
 const saveProg = () => localStorage.setItem(pk(), JSON.stringify(S.prog));
 const done = () => S.q.filter(q => S.prog[q.id]).length;
