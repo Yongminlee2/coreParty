@@ -96,3 +96,6 @@ h1,h2,h3{margin:.2em 0}
 .popbtns{display:flex;gap:10px}.popbtns button{flex:1;border:0;border-radius:16px;padding:12px 6px;font:inherit;font-size:16px}
 .popbtns .no{background:var(--mint);color:var(--green)}.popbtns .yes{background:var(--rose);color:#fff;box-shadow:0 4px 0 #b9344a}
 @keyframes pop{from{transform:scale(.6);opacity:0}}@keyframes fadein{from{opacity:0}}
+
+.musbtn{position:fixed;top:calc(9px + env(safe-area-inset-top));right:62px;z-index:70;width:40px;height:40px;border-radius:50%;border:3px solid #fff;background:var(--pink);font-size:18px;box-shadow:0 2px 6px #0002;padding:0}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:130;background:#4a3a3fe6;color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;animation:fadein .25s;pointer-events:none}
