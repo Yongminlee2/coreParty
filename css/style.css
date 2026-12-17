@@ -87,3 +87,12 @@ h1,h2,h3{margin:.2em 0}
 .vids{display:grid;gap:12px}.vid{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:20px;padding:20px;background:linear-gradient(135deg,#ffd9e2,#fff3d6);font:inherit;color:var(--ink);box-shadow:0 5px 14px #0002}
 .vid i{font-style:normal;font-size:38px;color:var(--red)}.vid b{font-weight:400;font-size:18px}.vid small{opacity:.6}
 .lb video{max-width:100%;max-height:82dvh;border-radius:10px}.vload{color:#fff;text-align:center}
+
+.crop{padding:6px;min-height:200px;align-items:center}
+.crop img{width:100%;max-width:none;max-height:340px;object-fit:contain;border-radius:10px;image-rendering:auto}
+.pop{position:fixed;inset:0;z-index:120;background:#0007;display:flex;align-items:center;justify-content:center;padding:24px;animation:fadein .2s}
+.popbox{background:#fffdfb;border:4px solid var(--pink);border-radius:26px;padding:22px 20px 18px;max-width:340px;text-align:center;box-shadow:0 12px 40px #0005;animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
+.popbox h3{font-size:21px;color:var(--red);margin:0 0 8px}.popbox p{margin:0 0 16px;line-height:1.6}
+.popbtns{display:flex;gap:10px}.popbtns button{flex:1;border:0;border-radius:16px;padding:12px 6px;font:inherit;font-size:16px}
+.popbtns .no{background:var(--mint);color:var(--green)}.popbtns .yes{background:var(--rose);color:#fff;box-shadow:0 4px 0 #b9344a}
+@keyframes pop{from{transform:scale(.6);opacity:0}}@keyframes fadein{from{opacity:0}}
