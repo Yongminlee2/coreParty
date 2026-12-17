@@ -51,12 +51,12 @@ def crops(img: Image.Image, minfrac=0.08):
         cx, cy = c; bw, bh = s, s / ar
         return (max(0, cx - bw / 2), max(0, cy - bh / 2), min(w, cx + bw / 2), min(h, cy + bh / 2))
     eye = ((P(33)[0] + P(263)[0]) / 2, (P(159)[1] + P(386)[1]) / 2)
-    out = {
-        "eye": box(eye, fw * 0.95, 2.0),
-        "nose": box(P(1), fw * 0.38),
-        "mouth": box(P(13), fw * 0.5, 1.5),
-    }
-    return [(k, img.crop(tuple(int(v) for v in b))) for k, b in out.items()]
+    mid = lambda a, b: ((P(a)[0] + P(b)[0]) / 2, (P(a)[1] + P(b)[1]) / 2)
+    cr = lambda b: img.crop(tuple(int(v) for v in b))
+    wide = {"eye": cr(box(eye, fw * 0.95, 2.0)), "nose": cr(box(P(1), fw * 0.38)), "mouth": cr(box(P(13), fw * 0.5, 1.5))}
+    tight = [("eye", cr(box(mid(33, 133), fw * 0.26, 1.3))), ("eye", cr(box(mid(263, 362), fw * 0.26, 1.3))),
+             ("nose", cr(box(P(1), fw * 0.17))), ("mouth", cr(box(P(13), fw * 0.27, 1.5)))]
+    return [(k, c, wide[k]) for k, c in tight]
 
 
 det = mp.solutions.face_detection.FaceDetection(model_selection=1, min_detection_confidence=0.3)
@@ -90,10 +90,10 @@ def process(folder: Path, want_faces: bool):
         entry = {"img": save(im, 1080, 72), "thumb": save(im, 360, 68)}
         photos.append(entry)
         if want_faces:
-            for part, c in crops2(im):
-                if c.width < 90 or c.height < 60:
+            for part, c, wd in crops2(im):
+                if c.width < 55 or c.height < 40:
                     continue
-                faces.append({"part": part, "file": save(c, 420, 80), "photo": entry["img"]})
+                faces.append({"part": part, "file": save(c, 420, 80), "hint": save(wd, 420, 80), "photo": entry["img"]})
                 (TMP / "faces").mkdir(parents=True, exist_ok=True)
                 c.thumbnail((200, 200)); c.save(TMP / "faces" / f"{folder.name}_{part}_{len(faces)}.jpg")
     return photos, faces
