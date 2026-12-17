@@ -52,6 +52,24 @@ function missions() {
   shuffle(qz.riddles, r).slice(0, 3).forEach((s, k) => out.push({ id: 'r' + k + s.q.slice(0, 6), kind: 'riddle', title: '수수께끼', text: s.q, ...opts4(s.a, [s.a, ...s.wrong]) }));
   return out;
 }
+const HINTS = [
+  ['🥺 정말 크게 볼 거야?', '나를 못 맞혀? 내가 누군지 진짜 모르겠어?'],
+  ['😳 벌써 포기하는 거야?', '조금만 더 눈 크게 뜨고 봐줘요… 그래도 볼 거예요?'],
+  ['🕵️ 탐정님, 힌트가 필요하세요?', '힌트를 쓰면 탐정 자존심이 살짝 다쳐요. 괜찮아요?'],
+  ['🎅 산타가 보고 있어요', '착한 어른은 힌트 없이 맞힌대요… 그래도 보여줄까요?'],
+  ['🙈 이거 보면 너무 쉬워지는데?', '진짜로 크게 보여줘도 되겠어요?'],
+  ['🦌 루돌프가 한마디', '"이 정도도 모르면 선물 없다~" 그래도 힌트 볼래요?'],
+  ['🍪 쿠키 하나 걸고 물어볼게요', '정말 힌트 쓸 거예요? 마지막 기회예요!'],
+];
+function popup([title, msg]) {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'pop';
+    d.innerHTML = `<div class="popbox"><h3>${title}</h3><p>${msg}</p><div class="popbtns"><button class="no">아니, 더 볼래!</button><button class="yes">응, 확인</button></div></div>`;
+    document.body.appendChild(d);
+    const done = v => { d.remove(); res(v); };
+    d.querySelector('.no').onclick = () => done(false); d.querySelector('.yes').onclick = () => done(true);
+  });
+}
 const KIND = { face: ['👀', '얼굴 조각'], chat: ['💬', '카톡 추억'], stat: ['📊', '단톡방 상식'], riddle: ['🧩', '수수께끼'], blank: ['✏️', '빈칸 채우기'], habit: ['🗣️', '말버릇'] };
 const pk = () => 'cp_prog_' + S.me.id;
 const saveProg = () => localStorage.setItem(pk(), JSON.stringify(S.prog));
@@ -157,12 +175,16 @@ function renderQuestion(q) {
   shell(`<button class="back" id="back">‹ 목록</button><div class="card qcard"><div class="qtag">${KIND[q.kind][0]} ${KIND[q.kind][1]} · ${idx + 1}번</div>
     <h3>${esc(q.title)}</h3>${q.img ? `<div class="crop">${IMG(q.img)}</div>` : ''}
     ${q.text ? `<p class="qtext">${esc(q.text)}</p>` : ''}${q.note ? `<p class="tiny">${esc(q.note)}</p>` : ''}
-    ${q.hint ? '<button class="hintbtn" id="hint">💡 힌트 보기 (조금 더 넓게)</button>' : ''}<div class="opts">${q.opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>
+    ${q.hint ? '<button class="hintbtn" id="hint">💡 힌트 보기</button>' : ''}<div class="opts">${q.opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>
     <div id="fb" class="fb"></div></div>`);
   document.getElementById('back').onclick = () => { S.pending = null; renderQuiz(); };
   const fb = document.getElementById('fb');
   const hb = document.getElementById('hint');
-  if (hb) hb.onclick = async () => { const im = $app.querySelector('.crop img'); im.style.opacity = .3; im.src = await blobUrl(q.hint); im.style.opacity = 1; hb.remove(); };
+  if (hb) hb.onclick = async () => {
+    const ok = await popup(HINTS[idx % HINTS.length]);
+    if (!ok) return;
+    const im = $app.querySelector('.crop img'); im.style.opacity = .3; im.src = await blobUrl(q.hint); im.style.opacity = 1; hb.remove();
+  };
   const win = () => {
     fb.innerHTML = `<p class="good">정답이에요! 🎉</p>${q.reveal ? `<div class="polaroid sm rev">${IMG(q.reveal)}</div>` : ''}<button class="btn" id="next">${idx + 1 < S.q.length ? '다음 문제 ›' : '목록으로'}</button>`;
     hydrate(fb);
