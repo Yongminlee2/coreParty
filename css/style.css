@@ -82,3 +82,8 @@ h1,h2,h3{margin:.2em 0}
 .fcell:nth-child(2n) .tape{background:#f6c45399}.fcell:nth-child(3n) .tape{background:#3e8a6388}
 .cardpage .film{margin-bottom:0}
 @media (prefers-reduced-motion:reduce){.track{animation:none;overflow-x:auto}}
+
+.hintbtn{display:block;margin:6px auto 0;border:2px dashed var(--gold);background:#fff9e6;border-radius:14px;padding:7px 14px;font:inherit;font-size:14px;color:#9a6a00}
+.vids{display:grid;gap:12px}.vid{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:20px;padding:20px;background:linear-gradient(135deg,#ffd9e2,#fff3d6);font:inherit;color:var(--ink);box-shadow:0 5px 14px #0002}
+.vid i{font-style:normal;font-size:38px;color:var(--red)}.vid b{font-weight:400;font-size:18px}.vid small{opacity:.6}
+.lb video{max-width:100%;max-height:82dvh;border-radius:10px}.vload{color:#fff;text-align:center}
