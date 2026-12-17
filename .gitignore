@@ -1,0 +1,3 @@
+build_tmp/
+secrets/
+__pycache__/
