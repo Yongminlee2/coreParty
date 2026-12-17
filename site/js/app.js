@@ -39,7 +39,7 @@ function missions() {
   const out = [];
   // 얼굴 조각 5개: 서로 다른 사람·다른 사진 위주
   const used = new Set(), order = shuffle(others, r); let i = 0, guard = 0;
-  while (out.filter(q => q.kind === 'face').length < 8 && guard++ < 80) {
+  while (out.filter(q => q.kind === 'face').length < 14 && guard++ < 80) {
     const p = order[i++ % order.length];
     const f = shuffle(p.faces, r).find(x => !used.has(x.photo)); if (!f) continue; used.add(f.photo);
     const label = { eye: '눈', nose: '코', mouth: '입' }[f.part];
