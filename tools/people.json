@@ -1,0 +1,13 @@
+{
+  "src": "C:/Users/사용자/Downloads/코어사진",
+  "people": [
+    {"id": "minsu",  "folder": "김민수",   "name": "민수",     "aliases": ["김민수", "민수"]},
+    {"id": "seung",  "folder": "손승현",   "name": "승현",     "aliases": ["손승현", "승현"]},
+    {"id": "eg",     "folder": "은정과장", "name": "은정 과장님", "aliases": ["은정과장", "은정과장님"]},
+    {"id": "ed",     "folder": "은정대리", "name": "은정 대리님", "aliases": ["은정대리", "은정대리님"]},
+    {"id": "yongmin","folder": "이용민",   "name": "용민",     "aliases": ["이용민", "용민"]},
+    {"id": "hwayoung","folder": "이화영",  "name": "화영 과장님", "aliases": ["이화영", "화영", "이화영과장", "이화영과장님", "화영과장", "화영과장님"]},
+    {"id": "yeonseo","folder": "정연서",   "name": "연서",     "aliases": ["정연서", "연서"]},
+    {"id": "youngeun","folder": "조영은",  "name": "영은",     "aliases": ["조영은", "영은"]}
+  ]
+}
