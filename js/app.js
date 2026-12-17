@@ -1,4 +1,5 @@
 import { unlock, decrypt } from './crypto.js';
+import { sfx, startMusic, toggleMusic, isOn } from './sound.js';
 
 const $app = document.getElementById('app');
 const S = { me: null, key: null, man: null, quiz: null, q: null, prog: {}, tab: 'home', pending: null };
@@ -64,7 +65,7 @@ function popup([title, msg]) {
   return new Promise(res => {
     const d = document.createElement('div'); d.className = 'pop';
     d.innerHTML = `<div class="popbox"><h3>${title}</h3><p>${msg}</p><div class="popbtns"><button class="no">아니, 더 볼래!</button><button class="yes">응, 확인</button></div></div>`;
-    document.body.appendChild(d);
+    document.body.appendChild(d); sfx.pop();
     const done = v => { d.remove(); res(v); };
     d.querySelector('.no').onclick = () => done(false); d.querySelector('.yes').onclick = () => done(true);
   });
@@ -193,10 +194,10 @@ function renderQuestion(q) {
   if (solved) { $app.querySelectorAll('.opt')[q.ans].classList.add('right'); win(); return; }
   $app.querySelectorAll('.opt').forEach(b => b.onclick = () => {
     if (+b.dataset.i === q.ans) {
-      b.classList.add('right'); $app.querySelectorAll('.opt').forEach(o => o.disabled = true);
+      b.classList.add('right'); sfx.correct(); $app.querySelectorAll('.opt').forEach(o => o.disabled = true);
       S.prog[q.id] = 1; saveProg(); win();
       if (done() === S.q.length) setTimeout(() => { S.pending = null; renderCard(); }, 2200);
-    } else { b.classList.add('wrong'); b.disabled = true; fb.innerHTML = '<p class="bad">앗, 아쉬워요! 다시 골라봐요 🥲</p>'; }
+    } else { b.classList.add('wrong'); sfx.wrong(); b.disabled = true; fb.innerHTML = '<p class="bad">앗, 아쉬워요! 다시 골라봐요 🥲</p>'; }
   });
 }
 
@@ -207,7 +208,7 @@ function renderCard() {
     <h2>${esc(me.name)}, 미션 클리어! 🎉</h2>
     <p class="letter">올해도 같이 웃고 떠들어줘서 고마워요.<br>우리 코어 사람들 덕분에 매일이 조금 더 반짝였어요 ✨<br><br>12월 19일 파티에서<br>이 화면을 보여주면 <b>비밀 선물</b>이 기다리고 있어요 🎁</p>
     <button class="btn" id="home">홈으로</button></div></section></div>`;
-  hydrate($app); bindFilm($app); confetti(40); document.getElementById('home').onclick = () => { S.tab = 'home'; render(); };
+  hydrate($app); bindFilm($app); sfx.fanfare(); confetti(40); document.getElementById('home').onclick = () => { S.tab = 'home'; render(); };
 }
 
 function render() {
@@ -225,7 +226,7 @@ async function enter(name) {
   [S.man, S.quiz] = await Promise.all([get('manifest.bin'), get('quiz.bin')]);
   S.me = { id: u.pid }; S.q = missions();
   try { S.prog = JSON.parse(localStorage.getItem(pk()) || '{}'); } catch { S.prog = {}; }
-  localStorage.setItem('cp_name', name); S.tab = 'home'; render(); return true;
+  localStorage.setItem('cp_name', name); S.tab = 'home'; sfx.unlock(); startMusic(); render(); return true;
 }
 
 // ---------- 눈·컨페티 ----------
@@ -253,3 +254,10 @@ function confetti(n = 24) {
   if (saved) { try { if (await enter(saved)) return; } catch { } }
   renderLogin();
 })();
+
+document.addEventListener('pointerdown', e => {
+  startMusic();
+  if (e.target.closest('.opt,.qbtn,.chip,.tabs button,.tile,.polaroid,.fcell,.vid,.hintbtn,.back,.btn')) sfx.tap();
+}, { capture: true });
+const mb = document.getElementById('mus'); const paint = () => mb.textContent = isOn() ? '🎵' : '🔇';
+mb.onclick = e => { e.stopPropagation(); toggleMusic(); paint(); }; paint();
