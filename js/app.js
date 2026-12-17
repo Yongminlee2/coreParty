@@ -67,6 +67,14 @@ function shell(inner) {
   $app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.pending = null; render(); });
   hydrate($app);
 }
+function filmstrip(n = 14, seedStr = 'film') {
+  const r = rngFor(S.me.id + seedStr), g = shuffle(S.man.group, r).slice(0, n);
+  const cell = (p, i) => `<span class="fcell" data-img="${p.img}" style="--r:${(i * 53 % 9) - 4}deg"><i class="tape"></i>${IMG(p.thumb)}</span>`;
+  return `<div class="film"><div class="track">${g.map(cell).join('')}${g.map(cell).join('')}</div></div>`;
+}
+function bindFilm(root) {
+  root.querySelectorAll('.fcell').forEach(c => c.onclick = () => { const l = S.man.group, i = l.findIndex(p => p.img === c.dataset.img); lightbox(l, i < 0 ? 0 : i); });
+}
 function stars() { return S.q.map(q => `<span class="star ${S.prog[q.id] ? 'on' : ''}">★</span>`).join(''); }
 
 function renderLogin(err) {
@@ -88,12 +96,14 @@ function renderHome() {
   const n = done(), t = S.q.length, me = myPhoto();
   shell(`<div class="hello"><div class="polaroid big">${IMG(me.photos[Math.min(1, me.photos.length - 1)].thumb)}<b>${esc(me.name)}</b></div>
     <h2>${esc(me.name)}, 어서와요! 🎅</h2><p>12월 19일, 우리끼리 크리스마스 파티<br>추억도 보고 퀴즈도 풀어봐요</p></div>
+    <h3 class="sect">✨ 우리의 추억 필름</h3>${filmstrip()}
     <div class="card"><div class="row"><b>내 미션</b><span>${n} / ${t}</span></div><div class="stars">${stars()}</div>
     <div class="bar"><i style="width:${n / t * 100}%"></i></div>
     ${n === t ? '<button class="btn gold" id="cardbtn">💌 크리스마스 카드 열기</button>' : '<p class="tiny">퀴즈를 모두 맞히면 비밀 카드가 열려요 🎁</p>'}</div>
     <div class="grid2"><button class="tile pink" data-go="album"><i>📷</i>추억 앨범<small>${S.man.group.length + S.man.people.reduce((a, p) => a + p.photos.length, 0)}장</small></button>
     <button class="tile green" data-go="quiz"><i>🎁</i>퀴즈 풀기<small>나만의 ${t}문제</small></button></div><p class="tiny"><a href="#" id="out">다른 이름으로 입장</a></p>`);
   document.getElementById('out').onclick = e => { e.preventDefault(); localStorage.removeItem('cp_name'); location.reload(); };
+  bindFilm($app);
   $app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { S.tab = b.dataset.go; render(); });
   const cb = document.getElementById('cardbtn'); if (cb) cb.onclick = renderCard;
 }
@@ -153,12 +163,12 @@ function renderQuestion(q) {
 
 function renderCard() {
   const me = myPhoto(); const ph = me.photos;
-  $app.innerHTML = `<div class="wrap"><section class="page cardpage"><div class="xmas"><div class="ribbon">🎄 MERRY CHRISTMAS 🎄</div>
+  $app.innerHTML = `<div class="wrap"><section class="page cardpage">${filmstrip(8, 'card')}<div class="xmas"><div class="ribbon">🎄 MERRY CHRISTMAS 🎄</div>
     <div class="polaroid big">${IMG(ph[ph.length - 1].thumb)}<b>${esc(me.name)}</b></div>
     <h2>${esc(me.name)}, 미션 클리어! 🎉</h2>
     <p class="letter">올해도 같이 웃고 떠들어줘서 고마워요.<br>우리 코어 사람들 덕분에 매일이 조금 더 반짝였어요 ✨<br><br>12월 19일 파티에서<br>이 화면을 보여주면 <b>비밀 선물</b>이 기다리고 있어요 🎁</p>
     <button class="btn" id="home">홈으로</button></div></section></div>`;
-  hydrate($app); confetti(40); document.getElementById('home').onclick = () => { S.tab = 'home'; render(); };
+  hydrate($app); bindFilm($app); confetti(40); document.getElementById('home').onclick = () => { S.tab = 'home'; render(); };
 }
 
 function render() {
