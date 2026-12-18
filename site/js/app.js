@@ -179,6 +179,8 @@ function renderQuestion(q) {
     ${q.hint || q.chosung ? '<button class="hintbtn" id="hint">💡 힌트 보기</button>' : ''}${q.type === 'text' ? '<form class="ans" id="ans"><input id="ai" autocomplete="off" placeholder="정답을 입력해요"><button class="btn">확인</button></form>' : `<div class="opts">${q.opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>`}
     <div id="fb" class="fb"></div></div>`);
   document.getElementById('back').onclick = () => { S.pending = null; renderQuiz(); };
+  // 힌트·다음 문제 사진을 미리 받아 두면 눌렀을 때 바로 뜸
+  [q, S.q[idx + 1], S.q[idx + 2]].forEach(n => { if (n && n.img) { blobUrl(n.img).catch(() => {}); if (n.hint) blobUrl(n.hint).catch(() => {}); } });
   const fb = document.getElementById('fb');
   const hb = document.getElementById('hint');
   if (hb) hb.onclick = async () => {
@@ -237,7 +239,7 @@ function puzzle() {
     const asp = (im.naturalWidth / im.naturalHeight) || .75;
     const W = Math.floor(Math.min(innerWidth * .9, 380, innerHeight * .52 * asp)), H = Math.floor(W / asp);
     $app.innerHTML = `<div class="pz"><div class="ribbon">🧩 퍼즐을 맞추면 입장해요!</div>
-      <h2>${esc(me.name)}의 사진 퍼즐</h2><p class="tiny">조각을 눌러서 1 → 8 순서대로! 9번 자리는 빈칸이에요</p>
+      <h2>${esc(me.name)}의 사진 퍼즐</h2><p class="tiny">조각을 눌러 사진을 완성해요! 오른쪽 아래가 빈칸이에요</p>
       <div class="board" id="board" style="width:${W}px;height:${H}px"><div class="peekimg" id="pk" style="background-image:url(${url})"></div></div>
       <div class="pzbar"><span id="mv">0번 움직임</span><button id="peek">👀 원본 보기</button></div></div>`;
     const board = document.getElementById('board'), pos = [0, 1, 2, 3, 4, 5, 6, 7, 8]; let blank = 8, moves = 0, over = false, last = -1;
@@ -246,7 +248,7 @@ function puzzle() {
     for (let id = 0; id < 9; id++) {
       const t = document.createElement('div'); t.className = 'pt'; t.dataset.id = id;
       t.style.cssText = `background-image:url(${url});background-size:300% 300%;background-position:${(id % 3) * 50}% ${Math.floor(id / 3) * 50}%`;
-      t.innerHTML = `<i>${id + 1}</i>`; if (id === 8) t.classList.add('blank'); board.appendChild(t); tiles.push(t);
+      if (id === 8) t.classList.add('blank'); board.appendChild(t); tiles.push(t);
     }
     const place = () => pos.forEach((id, c) => { const t = tiles[id]; t.style.left = (c % 3) * 33.333 + '%'; t.style.top = Math.floor(c / 3) * 33.333 + '%'; t.dataset.cell = c; });
     const move = c => { // c 칸의 조각을 빈칸으로
