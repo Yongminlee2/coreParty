@@ -49,6 +49,7 @@ function missions() {
   shuffle(qz.chat, r).slice(0, 7).forEach((c, k) => out.push({ id: 'c' + c.text.slice(0, 8) + k, kind: 'chat', title: '누가 한 말일까?', text: `“${c.text}”`, note: c.date + ' 단톡방', ...opts4(c.who, qz.speakers) }));
   shuffle(qz.blank, r).slice(0, 4).forEach((b, k) => out.push({ id: 'b' + k + b.a, kind: 'blank', title: '빈칸을 채워요', text: `“${b.q}”`, note: '누군가 단톡방에서 한 말', ...opts4(b.a, [b.a, ...b.wrong]) }));
   shuffle(qz.habit, r).slice(0, 5).forEach((h, k) => out.push({ id: 'h' + k + h.q.slice(0, 6), kind: 'habit', title: '말버릇 퀴즈', text: h.q, ...opts4(h.a, qz.speakers.includes(h.a) ? [h.a, ...h.wrong] : [h.a, ...h.wrong]) }));
+  qz.slang.forEach((n, k) => out.push({ id: 'n' + k + n.a[0], kind: 'slang', type: 'text', title: '2026 신조어, 뭘까요?', text: n.q, note: '정답을 직접 입력해요 ✍️', answers: n.a, chosung: n.chosung, explain: n.note }));
   shuffle(qz.stats, r).slice(0, 3).forEach((s, k) => out.push({ id: 's' + k + s.q.slice(0, 6), kind: 'stat', title: '단톡방 상식', text: s.q, ...opts4(s.a, [s.a, ...s.wrong]) }));
   return out;
 }
@@ -70,7 +71,7 @@ function popup([title, msg]) {
     d.querySelector('.no').onclick = () => done(false); d.querySelector('.yes').onclick = () => done(true);
   });
 }
-const KIND = { face: ['👀', '얼굴 조각'], chat: ['💬', '카톡 추억'], stat: ['📊', '단톡방 상식'], blank: ['✏️', '빈칸 채우기'], habit: ['🗣️', '말버릇'] };
+const KIND = { face: ['👀', '얼굴 조각'], chat: ['💬', '카톡 추억'], stat: ['📊', '단톡방 상식'], blank: ['✏️', '빈칸 채우기'], habit: ['🗣️', '말버릇'], slang: ['🆕', '2026 신조어'] };
 const pk = () => 'cp_prog_' + S.me.id;
 const saveProg = () => localStorage.setItem(pk(), JSON.stringify(S.prog));
 const done = () => S.q.filter(q => S.prog[q.id]).length;
@@ -107,7 +108,7 @@ function renderLogin(err) {
   form.onsubmit = async ev => {
     ev.preventDefault(); const v = inp.value.trim(); if (!v) return;
     const btn = form.querySelector('button'); btn.disabled = true; btn.textContent = '열쇠 돌리는 중…';
-    const ok = await enter(v);
+    const ok = await enter(v, true);
     if (!ok) { btn.disabled = false; btn.textContent = '문 열기 🔑'; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); document.getElementById('e').textContent = '앗, 파티 손님 명단에 없는 이름이에요 🎅 다시 한번!'; }
   };
 }
@@ -175,7 +176,7 @@ function renderQuestion(q) {
   shell(`<button class="back" id="back">‹ 목록</button><div class="card qcard"><div class="qtag">${KIND[q.kind][0]} ${KIND[q.kind][1]} · ${idx + 1}번</div>
     <h3>${esc(q.title)}</h3>${q.img ? `<div class="crop">${IMG(q.img)}</div>` : ''}
     ${q.text ? `<p class="qtext">${esc(q.text)}</p>` : ''}${q.note ? `<p class="tiny">${esc(q.note)}</p>` : ''}
-    ${q.hint ? '<button class="hintbtn" id="hint">💡 힌트 보기</button>' : ''}<div class="opts">${q.opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>
+    ${q.hint || q.chosung ? '<button class="hintbtn" id="hint">💡 힌트 보기</button>' : ''}${q.type === 'text' ? '<form class="ans" id="ans"><input id="ai" autocomplete="off" placeholder="정답을 입력해요"><button class="btn">확인</button></form>' : `<div class="opts">${q.opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>`}
     <div id="fb" class="fb"></div></div>`);
   document.getElementById('back').onclick = () => { S.pending = null; renderQuiz(); };
   const fb = document.getElementById('fb');
@@ -183,14 +184,24 @@ function renderQuestion(q) {
   if (hb) hb.onclick = async () => {
     const ok = await popup(HINTS[idx % HINTS.length]);
     if (!ok) return;
+    if (q.chosung) { hb.outerHTML = `<p class="chos">💡 초성 힌트: <b>${q.chosung}</b></p>`; return; }
     const im = $app.querySelector('.crop img'); im.style.opacity = .3; im.src = await blobUrl(q.hint); im.style.opacity = 1; hb.remove();
   };
   const win = () => {
-    fb.innerHTML = `<p class="good">정답이에요! 🎉</p>${q.reveal ? `<div class="polaroid sm rev">${IMG(q.reveal)}</div>` : ''}<button class="btn" id="next">${idx + 1 < S.q.length ? '다음 문제 ›' : '목록으로'}</button>`;
+    fb.innerHTML = `<p class="good">정답이에요! 🎉</p>${q.explain ? `<p class="tiny">${esc(q.explain)}</p>` : ''}${q.reveal ? `<div class="polaroid sm rev">${IMG(q.reveal)}</div>` : ''}<button class="btn" id="next">${idx + 1 < S.q.length ? '다음 문제 ›' : '목록으로'}</button>`;
     hydrate(fb);
     document.getElementById('next').onclick = () => { S.pending = idx + 1 < S.q.length ? idx + 1 : null; renderQuiz(); window.scrollTo(0, 0); };
     confetti();
   };
+  if (q.type === 'text') {
+    const f = document.getElementById('ans'), inp = document.getElementById('ai'), nz = t => t.replace(/[^가-힣a-z0-9]/gi, '').toLowerCase();
+    const fin = () => { sfx.correct(); inp.disabled = true; f.querySelector('button').disabled = true; S.prog[q.id] = 1; saveProg(); win(); if (done() === S.q.length) setTimeout(() => { S.pending = null; renderCard(); }, 2200); };
+    if (solved) { inp.value = q.answers[0]; inp.disabled = true; f.querySelector('button').disabled = true; win(); return; }
+    f.onsubmit = e => { e.preventDefault(); const v = nz(inp.value); if (!v) return;
+      if (q.answers.some(a => nz(a) === v)) fin();
+      else { sfx.wrong(); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); fb.innerHTML = '<p class="bad">앗, 아쉬워요! 다시 써봐요 🥲</p>'; } };
+    return;
+  }
   if (solved) { $app.querySelectorAll('.opt')[q.ans].classList.add('right'); win(); return; }
   $app.querySelectorAll('.opt').forEach(b => b.onclick = () => {
     if (+b.dataset.i === q.ans) {
@@ -216,9 +227,49 @@ function render() {
   ({ home: renderHome, album: renderAlbum, quiz: renderQuiz })[S.tab]();
 }
 
+// ---------- 입장 퍼즐: 내 사진 3x3 슬라이드 (1~8 순서대로, 9는 빈칸) ----------
+function puzzle() {
+  return new Promise(async resolve => {
+    const me = myPhoto(), withFace = [...new Set(me.faces.map(f => f.photo))];  // 얼굴이 확인된 사진만
+    const pool = withFace.length ? me.photos.filter(p => withFace.includes(p.img)) : me.photos, photo = pool[Math.floor(Math.random() * pool.length)];
+    const url = await blobUrl(photo.img);
+    const im = new Image(); im.src = url; await im.decode().catch(() => {});
+    const asp = (im.naturalWidth / im.naturalHeight) || .75;
+    const W = Math.floor(Math.min(innerWidth * .9, 380, innerHeight * .52 * asp)), H = Math.floor(W / asp);
+    $app.innerHTML = `<div class="pz"><div class="ribbon">🧩 퍼즐을 맞추면 입장해요!</div>
+      <h2>${esc(me.name)}의 사진 퍼즐</h2><p class="tiny">조각을 눌러서 1 → 8 순서대로! 9번 자리는 빈칸이에요</p>
+      <div class="board" id="board" style="width:${W}px;height:${H}px"><div class="peekimg" id="pk" style="background-image:url(${url})"></div></div>
+      <div class="pzbar"><span id="mv">0번 움직임</span><button id="peek">👀 원본 보기</button></div></div>`;
+    const board = document.getElementById('board'), pos = [0, 1, 2, 3, 4, 5, 6, 7, 8]; let blank = 8, moves = 0, over = false, last = -1;
+    const nb = c => [c - 3, c + 3, c % 3 ? c - 1 : -1, c % 3 < 2 ? c + 1 : -1].filter(x => x >= 0 && x < 9);
+    const tiles = [];
+    for (let id = 0; id < 9; id++) {
+      const t = document.createElement('div'); t.className = 'pt'; t.dataset.id = id;
+      t.style.cssText = `background-image:url(${url});background-size:300% 300%;background-position:${(id % 3) * 50}% ${Math.floor(id / 3) * 50}%`;
+      t.innerHTML = `<i>${id + 1}</i>`; if (id === 8) t.classList.add('blank'); board.appendChild(t); tiles.push(t);
+    }
+    const place = () => pos.forEach((id, c) => { const t = tiles[id]; t.style.left = (c % 3) * 33.333 + '%'; t.style.top = Math.floor(c / 3) * 33.333 + '%'; t.dataset.cell = c; });
+    const move = c => { // c 칸의 조각을 빈칸으로
+      pos[blank] = pos[c]; pos[c] = 8; last = blank; blank = c;
+    };
+    for (let i = 0; i < 80; i++) { const o = nb(blank).filter(x => x !== last); move(o[Math.floor(Math.random() * o.length)]); }
+    if (pos.every((t, i) => t === i)) move(nb(blank)[0]);
+    place();
+    const solved = () => pos.every((t, i) => t === i);
+    tiles.forEach(t => t.onclick = () => {
+      if (over) return; const c = pos.indexOf(+t.dataset.id);
+      if (!nb(c).includes(blank)) { sfx.wrong(); t.classList.add('nudge'); setTimeout(() => t.classList.remove('nudge'), 250); return; }
+      sfx.tap(); move(c); place(); moves++; document.getElementById('mv').textContent = moves + '번 움직임';
+      if (solved()) { over = true; board.classList.add('done'); tiles[8].classList.remove('blank'); sfx.correct(); confetti(36);
+        setTimeout(() => { sfx.unlock(); resolve(); }, 1600); }
+    });
+    document.getElementById('peek').onclick = () => document.getElementById('pk').classList.toggle('on');
+  });
+}
+
 // ---------- 입장 ----------
 let wraps = null;
-async function enter(name) {
+async function enter(name, fresh = false) {
   wraps = wraps || await (await fetch('data/wraps.json')).json();
   const u = await unlock(name, wraps); if (!u) return false;
   S.key = u.key;
@@ -226,7 +277,9 @@ async function enter(name) {
   [S.man, S.quiz] = await Promise.all([get('manifest.bin'), get('quiz.bin')]);
   S.me = { id: u.pid }; S.q = missions();
   try { S.prog = JSON.parse(localStorage.getItem(pk()) || '{}'); } catch { S.prog = {}; }
-  localStorage.setItem('cp_name', name); S.tab = 'home'; sfx.unlock(); startMusic(); render(); return true;
+  localStorage.setItem('cp_name', name); sfx.unlock(); startMusic();
+  if (fresh || !localStorage.getItem('cp_pz_' + u.pid)) { await puzzle(); localStorage.setItem('cp_pz_' + u.pid, '1'); }
+  S.tab = 'home'; render(); return true;
 }
 
 // ---------- 눈·컨페티 ----------
