@@ -13,9 +13,15 @@ const SONGS = [
 ];
 
 function init() {
-  if (ctx) return ctx.state === 'suspended' ? ctx.resume() : null;
+  if (ctx) return null;
   ctx = new (window.AudioContext || window.webkitAudioContext)();
+  ctx.onstatechange = () => { if (ctx.state === 'running') startMusic(); };   // 터치로 소리가 풀리는 순간에만 시작
   master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+  // 울림(리버브): 소리를 잔향 방에 살짝 섞어 오르골이 더 포근하게
+  const len = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  const rv = ctx.createConvolver(); rv.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .55;
+  master.connect(rv); rv.connect(wet); wet.connect(ctx.destination);
 }
 function note(f, t, d, vol, dest, type = 'triangle') {
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -23,22 +29,28 @@ function note(f, t, d, vol, dest, type = 'triangle') {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
   o.start(t); o.stop(t + d + .05);
 }
-function bell(f, t, d, vol, dest) { note(f, t, d, vol, dest); note(f * 2, t, d * .6, vol * .35, dest, 'sine'); }
+// 오르골 음색: 기본음 + 오르골 특유의 어긋난 배음(2.76배, 5.4배)이 빠르게 사라짐
+function bell(f, t, d, vol, dest) {
+  note(f, t, d, vol, dest, 'sine'); note(f * 2.76, t, d * .35, vol * .28, dest, 'sine'); note(f * 5.4, t, d * .12, vol * .1, dest, 'sine');
+}
 
+let run = 0;   // 곡 재생 세대 번호: 옛 타이머가 늦게 깨어나도 무시
 function playSong() {
-  if (!playing) return;
-  const [, q, seq] = SONGS[idx % SONGS.length]; const t0 = ctx.currentTime + .15; let t = t0;
+  if (!playing || ctx.state !== 'running') return;
+  const me = ++run, [, q, seq] = SONGS[idx % SONGS.length]; const t0 = ctx.currentTime + .15; let t = t0;
   songGain = ctx.createGain(); songGain.gain.value = .5; songGain.connect(master);
-  for (const tok of seq.split(' ')) { const [n, b] = tok.split(':'); const d = +b * q; bell(freq(n), t, Math.min(d * 1.6, 1.4), .22, songGain); t += d; }
-  timer = setTimeout(() => { idx++; playSong(); }, (t - ctx.currentTime + .8) * 1000);
+  for (const tok of seq.split(' ')) { const [n, b] = tok.split(':'); const d = +b * q; bell(freq(n) * 2, t, Math.min(d * 2.4, 2.2), .2, songGain); t += d; }
+  clearTimeout(timer);
+  timer = setTimeout(() => { if (me === run && playing) { idx++; playSong(); } }, (t - ctx.currentTime + .8) * 1000);
 }
 export function startMusic() {
-  if (muted) return; init();   // 이미 만들어졌으면 첫 터치에서 resume
+  if (muted) return; init();
+  if (ctx.state !== 'running') { ctx.resume().catch(() => {}); return; }   // 소리 허용 전에는 예약하지 않음
   if (playing) return; playing = true; playSong();
   toast('♪ ' + SONGS[idx % SONGS.length][0]);
 }
 export function stopMusic() {
-  playing = false; clearTimeout(timer);
+  playing = false; run++; clearTimeout(timer);
   if (songGain) { songGain.gain.setTargetAtTime(0, ctx.currentTime, .08); const g = songGain; setTimeout(() => g.disconnect(), 600); songGain = null; }
 }
 export function toggleMusic() {
