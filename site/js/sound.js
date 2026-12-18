@@ -52,7 +52,8 @@ function playSong() {
   if (!playing || ctx.state !== 'running') return;
   const me = ++run, [, q0, seq] = SONGS[idx % SONGS.length], q = q0 * TEMPO; const t0 = ctx.currentTime + .15; let t = t0;
   songGain = ctx.createGain(); songGain.gain.value = .5; songGain.connect(master);
-  for (const tok of seq.split(' ')) { const [n, b] = tok.split(':'); const d = +b * q; bell(freq(n) * 2, t, Math.min(d * 1.8, 1.3), .22, songGain); t += d; }
+  const toks = seq.split(' '), once = toks.reduce((a, k) => a + +k.split(':')[1], 0) * q, loops = Math.max(1, Math.round(22 / once));   // 짧은 곡은 되풀이해서 곡마다 길이를 비슷하게(약 22초)
+  for (const tok of Array.from({ length: loops }, () => toks).flat()) { const [n, b] = tok.split(':'); const d = +b * q; bell(freq(n) * 2, t, Math.min(d * 1.8, 1.3), .22, songGain); t += d; }
   for (let k = 0, x = t0; x < t; k++, x += q) { if (k % 2 === 0) drum(x, 'kick', songGain); else drum(x, 'hat', songGain); if (k % 4 === 3) drum(x + q / 2, 'bell', songGain); }
   clearTimeout(timer);
   timer = setTimeout(() => { if (me === run && playing) { idx++; playSong(); } }, (t - ctx.currentTime + .8) * 1000);
