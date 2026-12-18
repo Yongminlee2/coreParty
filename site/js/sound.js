@@ -5,10 +5,10 @@ const F = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const freq = n => { const m = n.match(/^([A-G])(#?)(\d)$/); const semi = F[m[1]] + (m[2] ? 1 : 0) + (+m[3] - 4) * 12 - 9; return 440 * 2 ** (semi / 12); };
 
 const SONGS = [
-  ['징글벨', .3, 'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2'],
+  ['징글벨', .3, 'G4:1 E4:1 D4:1 C4:1 G3:3 G3:1 G4:1 E4:1 D4:1 C4:1 A3:3 A3:1 A4:1 F4:1 E4:1 D4:1 B3:3 B3:1 G4:1 G4:1 F4:1 D4:1 E4:4 E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2'],
   ['We Wish You a Merry Christmas', .32, 'D4:1 G4:1 G4:.5 A4:.5 G4:.5 F#4:.5 E4:1 E4:1 E4:1 A4:1 A4:.5 B4:.5 A4:.5 G4:.5 F#4:1 D4:1 D4:1 B4:1 B4:.5 C5:.5 B4:.5 A4:.5 G4:1 E4:1 E4:.5 E4:.5 E4:1 A4:1 F#4:1 G4:3'],
   ['고요한 밤', .5, 'G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:3'],
-  ['Deck the Halls', .3, 'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 C4:.5 D4:1 G3:1 C4:2'],
+  ['Deck the Halls', .3, 'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 C4:.5 D4:1 G3:1 C4:2 D4:.75 D4:.25 E4:.75 E4:.25 F4:1 D4:1 E4:.75 E4:.25 F4:.75 F4:.25 G4:1 E4:1 G4:.75 G4:.25 A4:.5 B4:.5 C5:.5 A4:.5 G4:1.5 F4:.5 E4:.5 E4:.5 D4:1 C4:2'],
   ['기쁘다 구주 오셨네', .32, 'C5:1 B4:.75 A4:.25 G4:1.5 F4:.5 E4:1 D4:1 C4:2 G4:1 A4:1 A4:1 B4:1 B4:1 C5:2 C5:.5 B4:.5 A4:.5 G4:.5 G4:1.5 F4:.5 E4:.5 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:1.5 F4:.5 E4:.5 E4:.5 E4:.5 E4:.5 E4:.5 E4:.25 F4:.25 G4:1 F4:.5 E4:.5 D4:.5 D4:.5 D4:.5 D4:.25 E4:.25 F4:1 E4:.5 D4:.5 C4:2'],
 ];
 
@@ -52,8 +52,8 @@ function playSong() {
   if (!playing || ctx.state !== 'running') return;
   const me = ++run, [, q0, seq] = SONGS[idx % SONGS.length], q = q0 * TEMPO; const t0 = ctx.currentTime + .15; let t = t0;
   songGain = ctx.createGain(); songGain.gain.value = .5; songGain.connect(master);
-  const toks = seq.split(' '), once = toks.reduce((a, k) => a + +k.split(':')[1], 0) * q, loops = Math.max(1, Math.round(22 / once));   // 짧은 곡은 되풀이해서 곡마다 길이를 비슷하게(약 22초)
-  for (const tok of Array.from({ length: loops }, () => toks).flat()) { const [n, b] = tok.split(':'); const d = +b * q; bell(freq(n) * 2, t, Math.min(d * 1.8, 1.3), .22, songGain); t += d; }
+  const toks = seq.split(' '), once = toks.reduce((a, k) => a + +k.split(':')[1], 0) * q, loops = Math.max(1, Math.round(40 / once));   // 짧은 곡은 되풀이해서 곡마다 길이를 비슷하게(약 40초)
+  for (const [li, tok] of Array.from({ length: loops }, (_, i) => toks.map(k => [i, k])).flat()) { const [n, b] = tok.split(':'); const oct = li % 2 ? 1 : 2; const d = +b * q; bell(freq(n) * oct, t, Math.min(d * 1.8, 1.3), .22, songGain); t += d; }
   for (let k = 0, x = t0; x < t; k++, x += q) { if (k % 2 === 0) drum(x, 'kick', songGain); else drum(x, 'hat', songGain); if (k % 4 === 3) drum(x + q / 2, 'bell', songGain); }
   clearTimeout(timer);
   timer = setTimeout(() => { if (me === run && playing) { idx++; playSong(); } }, (t - ctx.currentTime + .8) * 1000);
