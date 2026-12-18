@@ -20,7 +20,7 @@ function init() {
   // 울림(리버브): 소리를 잔향 방에 살짝 섞어 오르골이 더 포근하게
   const len = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-  const rv = ctx.createConvolver(); rv.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .55;
+  const rv = ctx.createConvolver(); rv.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .3;
   master.connect(rv); rv.connect(wet); wet.connect(ctx.destination);
 }
 function note(f, t, d, vol, dest, type = 'triangle') {
@@ -34,12 +34,26 @@ function bell(f, t, d, vol, dest) {
   note(f, t, d, vol, dest, 'sine'); note(f * 2.76, t, d * .35, vol * .28, dest, 'sine'); note(f * 5.4, t, d * .12, vol * .1, dest, 'sine');
 }
 
+// 신나는 반주: 킥(쿵) + 오프비트 하이햇(칙) + 썰매방울
+let noiseBuf = null;
+function drum(t, kind, dest) {
+  if (kind === 'kick') {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+    g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .18); o.connect(g); g.connect(dest); o.start(t); o.stop(t + .2); return;
+  }
+  if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate * .1, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const n = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf; hp.type = 'highpass'; hp.frequency.value = kind === 'bell' ? 6500 : 8500;
+  g.gain.setValueAtTime(kind === 'bell' ? .28 : .22, t); g.gain.exponentialRampToValueAtTime(.001, t + (kind === 'bell' ? .09 : .045)); n.connect(hp); hp.connect(g); g.connect(dest); n.start(t); n.stop(t + .1);
+}
+const TEMPO = .66;   // 1보다 작을수록 빠름
+
 let run = 0;   // 곡 재생 세대 번호: 옛 타이머가 늦게 깨어나도 무시
 function playSong() {
   if (!playing || ctx.state !== 'running') return;
-  const me = ++run, [, q, seq] = SONGS[idx % SONGS.length]; const t0 = ctx.currentTime + .15; let t = t0;
+  const me = ++run, [, q0, seq] = SONGS[idx % SONGS.length], q = q0 * TEMPO; const t0 = ctx.currentTime + .15; let t = t0;
   songGain = ctx.createGain(); songGain.gain.value = .5; songGain.connect(master);
-  for (const tok of seq.split(' ')) { const [n, b] = tok.split(':'); const d = +b * q; bell(freq(n) * 2, t, Math.min(d * 2.4, 2.2), .2, songGain); t += d; }
+  for (const tok of seq.split(' ')) { const [n, b] = tok.split(':'); const d = +b * q; bell(freq(n) * 2, t, Math.min(d * 1.8, 1.3), .22, songGain); t += d; }
+  for (let k = 0, x = t0; x < t; k++, x += q) { if (k % 2 === 0) drum(x, 'kick', songGain); else drum(x, 'hat', songGain); if (k % 4 === 3) drum(x + q / 2, 'bell', songGain); }
   clearTimeout(timer);
   timer = setTimeout(() => { if (me === run && playing) { idx++; playSong(); } }, (t - ctx.currentTime + .8) * 1000);
 }
